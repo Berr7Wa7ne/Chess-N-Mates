@@ -2950,8 +2950,8 @@ exports.registerUser = async (req, res) => {
     }
 
     // WhatsApp LIDs (privacy IDs) are NOT phone numbers - storing them makes
-    // app login impossible. Accept only normalizable NG numbers or explicit
-    // +E.164 international numbers; refuse everything else.
+    // app login impossible. Accept normalizable NG numbers or explicit +E.164
+    // international numbers; refuse everything else.
     const normalizedNg = normalizeNgPhone(rawPhone);
     const plusE164 = /^\+\d{8,15}$/.test(String(rawPhone).trim());
     if (!normalizedNg && !plusE164) {
@@ -2959,7 +2959,7 @@ exports.registerUser = async (req, res) => {
         success: false,
         phone_unresolved: true,
         error: {
-          message: 'Could not verify a real phone number. Register with: Chess.com <username> <phone e.g. 08012345678>',
+          message: 'Could not verify a real phone number. Register with: Chess.com <username> <phone e.g. +375291234567>',
         },
       });
     }

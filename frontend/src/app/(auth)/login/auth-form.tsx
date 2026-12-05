@@ -95,7 +95,7 @@ export function AuthForm() {
 
     const normalized = normalizeNgPhone(phone)
     if (!normalized) {
-      toast.error('Enter a valid Nigerian number (+234, 234, or 10 digits)')
+      toast.error('Enter a valid phone number (e.g. +2348051219099 or +375291234567)')
       return
     }
 
@@ -192,7 +192,7 @@ export function AuthForm() {
 
     const normalized = normalizeNgPhone(phoneNumber)
     if (!normalized) {
-      toast.error('Enter a valid Nigerian number (+234, 234, or 10 digits)')
+      toast.error('Enter a valid phone number (e.g. +2348051219099 or +375291234567)')
       return
     }
 

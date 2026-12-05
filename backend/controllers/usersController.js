@@ -81,7 +81,7 @@ exports.registerUser = async (req, res) => {
       success: false,
       error: {
         message:
-          'Invalid phone number. Use +234…, 234…, or your 10-digit local number.',
+          'Invalid phone number. Use a valid international number (e.g. +234…, +375…).',
       },
     });
   }
