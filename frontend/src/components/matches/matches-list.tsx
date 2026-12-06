@@ -147,6 +147,7 @@ export function MatchesList({
                 key={match.id}
                 match={match}
                 actions={renderMatchActions?.(match)}
+                totalRounds={totalRounds}
               />
             ))}
           </div>

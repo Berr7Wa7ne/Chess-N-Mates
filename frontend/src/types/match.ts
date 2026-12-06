@@ -66,6 +66,8 @@ export interface Match {
   is_absent?: boolean
   is_both_absent?: boolean
   absence_side?: 'a' | 'b' | 'both' | null
+  /** When true, this match is the 3rd place match in a knockout tournament. */
+  is_third_place?: boolean
   created_at?: string
   updated_at?: string
   /** Live match win likelihood + banter (Elo + tournament H2H). */

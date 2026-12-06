@@ -7,6 +7,8 @@ import { MatchOddsBanter } from '@/src/components/matches/match-odds-banter'
 interface MatchCardProps {
   match: Match
   actions?: React.ReactNode
+  /** Total number of rounds in the competition (used to label FINAL round). */
+  totalRounds?: number
 }
 
 // ── Status badge config ───────────────────────────────────────────
@@ -83,11 +85,19 @@ function getWinnerLabel(match: Match): string | null {
 
 // ── Component ─────────────────────────────────────────────────────
 
-export function MatchCard({ match, actions }: MatchCardProps) {
+export function MatchCard({ match, actions, totalRounds }: MatchCardProps) {
   const isBye = match.is_bye
   const statusCfg = STATUS_CONFIG[match.match_status] ?? STATUS_CONFIG.pending
   const winner = getWinnerLabel(match)
   const deadline = formatDeadline(match.deadline)
+
+  // ── Round label: FINAL / 3RD PLACE / Round N ─────────────────────
+  const roundLabel =
+    match.is_third_place === true
+      ? '3RD PLACE'
+      : totalRounds && Number(match.round_number) >= Number(totalRounds)
+        ? 'FINAL'
+        : `Round ${match.round_number}`
 
   // ── BYE card ──────────────────────────────────────────────────
   if (isBye) {
@@ -138,7 +148,7 @@ export function MatchCard({ match, actions }: MatchCardProps) {
       {/* Header: Round label + Status badge */}
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Round {match.round_number}
+          {roundLabel}
         </span>
         <span
           className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusCfg.className}`}
