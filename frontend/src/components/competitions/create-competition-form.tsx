@@ -592,6 +592,18 @@ export function CreateCompetitionForm({
             Feature on player dashboard
           </Label>
         </div>
+        {tournamentType === "knockout" && (
+          <div className="flex items-center gap-3 rounded-xl bg-bg-panel-light px-3 py-3">
+            <Checkbox
+              id="hasThirdPlaceMatch"
+              checked={hasThirdPlaceMatch}
+              onCheckedChange={(checked) => setHasThirdPlaceMatch(checked === true)}
+            />
+            <Label htmlFor="hasThirdPlaceMatch" className="cursor-pointer text-sm font-medium">
+              Include 3rd place match (semifinal losers play for bronze before the final)
+            </Label>
+          </div>
+        )}
       </AdminPanel>
 
       <CollapsibleBlock
