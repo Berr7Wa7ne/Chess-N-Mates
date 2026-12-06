@@ -1063,6 +1063,8 @@ exports.compAdvance = async (req, res) => {
     }
 
     const currentRound = competition.current_round || 1;
+    const maxRounds = competition.rounds || 1;
+    const hasThirdPlaceMatch = competition.has_third_place_match === true && competition.tournament_type === 'knockout';
 
     // Check for unresolved matches
     const { data: roundMatches } = await supabaseAdmin
@@ -1080,11 +1082,8 @@ exports.compAdvance = async (req, res) => {
       });
     }
 
-    const nextRound = currentRound + 1;
-    const maxRounds = competition.rounds || 1;
-
-    // Check if competition is complete
-    if (nextRound > maxRounds && competition.tournament_type !== 'knockout') {
+    // If we've just completed the final round, the tournament is done
+    if (currentRound >= maxRounds) {
       await supabaseAdmin
         .from('competitions')
         .update({ competition_status: 'completed', end_date: timestamp() })
@@ -1102,6 +1101,8 @@ exports.compAdvance = async (req, res) => {
       });
     }
 
+    const nextRound = currentRound + 1;
+
     // Generate next round fixtures
     const participants = await fetchParticipantsWithUsers(competition.id);
     const { data: allMatches } = await supabaseAdmin
@@ -1113,11 +1114,15 @@ exports.compAdvance = async (req, res) => {
 
     // Handle knockout
     if (competition.tournament_type === 'knockout') {
+      // When advancing from the semifinal round (round before final) in a 3rd place
+      // enabled tournament, do not eliminate semifinal losers — they play for 3rd place.
+      const excludeRound = hasThirdPlaceMatch && currentRound === maxRounds - 1 ? currentRound : null;
       await eliminateKnockoutLosers(
         supabaseAdmin,
         competition.id,
         completedMatches,
-        currentRound
+        currentRound,
+        excludeRound
       );
 
       const roundWinners = completedMatches
@@ -1148,7 +1153,9 @@ exports.compAdvance = async (req, res) => {
       }
     }
 
-    const fixtures = generateFixtures(competition, participants, allMatches || [], completedMatches, nextRound);
+    const fixtures = generateFixtures(competition, participants, allMatches || [], completedMatches, nextRound, {
+      hasThirdPlaceMatch,
+    });
 
     const deadlineDate = matchDeadlineIso(competition);
     const matchRows = fixturesToMatchRows(competition.id, fixtures, nextRound, deadlineDate, {

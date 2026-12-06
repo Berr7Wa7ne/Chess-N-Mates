@@ -144,17 +144,85 @@ function generateKnockoutLaterRound(completedMatches, roundNumber) {
   return pairs;
 }
 
-function generateKnockoutPairings(participants, roundNumber, completedMatches) {
+/**
+ * Generate the final round fixtures for a knockout with 3rd place match.
+ * Returns two matches: the 3rd place match (semifinal losers) and the final (semifinal winners).
+ * @param {Array} completedMatches - all completed matches
+ * @param {number} roundNumber - the round number for the final round
+ * @param {{ hasThirdPlaceMatch: boolean }} options
+ */
+function generateKnockoutFinalRound(completedMatches, roundNumber, options = {}) {
+  const prev = (completedMatches || [])
+    .filter((m) => m.round_number === roundNumber - 1 && !m.is_bye)
+    .slice()
+    .sort((a, b) => {
+      if (a.created_at && b.created_at) {
+        return new Date(a.created_at) - new Date(b.created_at);
+      }
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
+
+  const winners = [];
+  const losers = [];
+  for (const match of prev) {
+    const w = matchWinnerId(match);
+    const l = matchLoserId(match);
+    if (w) winners.push(w);
+    if (l) losers.push(l);
+  }
+
+  const pairs = [];
+
+  // 3rd place match: the two semifinal losers
+  if (options.hasThirdPlaceMatch && losers.length >= 2) {
+    pairs.push({
+      player_a_id: losers[0],
+      player_b_id: losers[1],
+      is_bye: false,
+      is_third_place: true,
+      bracket_slot: 0,
+    });
+  }
+
+  // Final: the two semifinal winners
+  if (winners.length >= 2) {
+    pairs.push({
+      player_a_id: winners[0],
+      player_b_id: winners[1],
+      is_bye: false,
+      is_third_place: false,
+      bracket_slot: options.hasThirdPlaceMatch ? 1 : 0,
+    });
+  } else if (winners.length === 1) {
+    pairs.push({
+      player_a_id: winners[0],
+      player_b_id: winners[0],
+      is_bye: true,
+      is_third_place: false,
+      bracket_slot: 0,
+    });
+  }
+
+  return pairs;
+}
+
+function generateKnockoutPairings(participants, roundNumber, completedMatches, options = {}) {
   if (roundNumber === 1) {
     return generateKnockoutRound1(participants);
   }
+
+  // If this is the final round and 3rd place match is enabled, generate both matches
+  if (options.hasThirdPlaceMatch) {
+    return generateKnockoutFinalRound(completedMatches, roundNumber, options);
+  }
+
   return generateKnockoutLaterRound(completedMatches, roundNumber);
 }
 
 /** Losers of a completed knockout round (for auto-eliminate). */
-function getKnockoutLosers(completedMatches, roundNumber) {
+function getKnockoutLosers(completedMatches, roundNumber, excludeRound) {
   return (completedMatches || [])
-    .filter((m) => m.round_number === roundNumber && !m.is_bye)
+    .filter((m) => m.round_number === roundNumber && !m.is_bye && m.round_number !== excludeRound)
     .map(matchLoserId)
     .filter(Boolean);
 }
@@ -162,6 +230,8 @@ function getKnockoutLosers(completedMatches, roundNumber) {
 module.exports = {
   generateKnockoutPairings,
   generateKnockoutRound1,
+  generateKnockoutFinalRound,
+  generateThirdPlaceMatch: generateKnockoutFinalRound,
   nextPowerOfTwo,
   seedBracketSlots,
   matchWinnerId,

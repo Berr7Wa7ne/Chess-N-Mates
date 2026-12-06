@@ -77,6 +77,7 @@ CREATE TABLE competitions (
   min_elo INT DEFAULT 800,
   max_elo INT DEFAULT 3000,
   allow_guest_participants BOOLEAN DEFAULT FALSE,
+  has_third_place_match BOOLEAN DEFAULT FALSE,
 
   -- Tracking
   created_by BIGINT NOT NULL,
@@ -142,6 +143,9 @@ CREATE TABLE matches (
   result_winner match_winner NULL,
   result_submitted_by BIGINT NULL,
   result_submitted_at TIMESTAMP WITH TIME ZONE NULL,
+
+  -- 3rd place match tag
+  is_third_place BOOLEAN DEFAULT FALSE,
 
   -- Chess.com/Lichess
   chess_game_link VARCHAR(500),

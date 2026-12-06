@@ -37,6 +37,8 @@ async function advanceCompetitionRound(competitionId, options = {}) {
   }
 
   const currentRound = competition.current_round || 1;
+  const maxRounds = competition.rounds || 1;
+  const hasThirdPlaceMatch = competition.has_third_place_match === true && competition.tournament_type === 'knockout';
 
   const { data: roundMatches } = await supabaseAdmin
     .from('matches')
@@ -54,10 +56,8 @@ async function advanceCompetitionRound(competitionId, options = {}) {
     };
   }
 
-  const nextRound = currentRound + 1;
-  const maxRounds = competition.rounds || 1;
-
-  if (nextRound > maxRounds && competition.tournament_type !== 'knockout') {
+  // If we've just completed the final round, the tournament is done
+  if (currentRound >= maxRounds) {
     await supabaseAdmin
       .from('competitions')
       .update({ competition_status: 'completed', end_date: timestamp() })
@@ -77,6 +77,8 @@ async function advanceCompetitionRound(competitionId, options = {}) {
     };
   }
 
+  const nextRound = currentRound + 1;
+
   const participants = await fetchParticipantsWithUsers(competitionId);
   const { data: allMatches } = await supabaseAdmin
     .from('matches')
@@ -86,7 +88,10 @@ async function advanceCompetitionRound(competitionId, options = {}) {
   const completedMatches = (allMatches || []).filter((m) => m.match_status === 'completed');
 
   if (competition.tournament_type === 'knockout') {
-    await eliminateKnockoutLosers(supabaseAdmin, competitionId, completedMatches, currentRound);
+    // When advancing from the semifinal round (round before final) in a 3rd place
+    // enabled tournament, do not eliminate semifinal losers — they play for 3rd place.
+    const excludeRound = hasThirdPlaceMatch && currentRound === maxRounds - 1 ? currentRound : null;
+    await eliminateKnockoutLosers(supabaseAdmin, competitionId, completedMatches, currentRound, excludeRound);
 
     const roundWinners = completedMatches
       .filter((m) => m.round_number === currentRound)
@@ -124,7 +129,8 @@ async function advanceCompetitionRound(competitionId, options = {}) {
     participants,
     allMatches || [],
     completedMatches,
-    nextRound
+    nextRound,
+    { hasThirdPlaceMatch }
   );
 
   const deadlineDate = matchDeadlineIso(competition);

@@ -25,7 +25,9 @@ function generateFixtures(competition, participants, existingMatches, completedM
   }
 
   if (tournament_type === 'knockout') {
-    return generateKnockoutPairings(participants, roundNumber, completedMatches).map((p) => ({
+    return generateKnockoutPairings(participants, roundNumber, completedMatches, {
+      hasThirdPlaceMatch: competition.has_third_place_match === true,
+    }).map((p) => ({
       ...p,
       round_number: roundNumber,
       leg: 1,

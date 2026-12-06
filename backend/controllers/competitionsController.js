@@ -90,6 +90,7 @@ const ALLOWED_UPDATE_FIELDS = [
   'match_deadline_hours',
   'image_url',
   'is_featured',
+  'has_third_place_match',
 ];
 
 exports.createCompetition = async (req, res) => {
@@ -119,6 +120,7 @@ exports.createCompetition = async (req, res) => {
     match_deadline_hours,
     image_url,
     is_featured,
+    has_third_place_match,
   } = req.body;
 
 function isValidUUID(str) {
@@ -191,6 +193,7 @@ if (!created_by || !isValidUUID(created_by)) {
       ),
       image_url: image_url?.trim() || null,
       is_featured: Boolean(is_featured),
+      has_third_place_match: Boolean(has_third_place_match),
       competition_status: 'draft',
       current_round: 0,
     }])
