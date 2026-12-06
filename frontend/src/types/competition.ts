@@ -29,6 +29,8 @@ export interface Competition {
   match_deadline_hours?: number
   image_url?: string | null
   is_featured?: boolean
+  /** When true, knockout tournaments generate a 3rd place match between semifinal losers before the final. */
+  has_third_place_match?: boolean
 
   tournament_type: TournamentType
   competition_status: CompetitionStatus
@@ -75,6 +77,8 @@ export interface CreateCompetitionPayload {
   match_deadline_hours?: number
   image_url?: string | null
   is_featured?: boolean
+  /** When true, knockout tournaments generate a 3rd place match between semifinal losers before the final. */
+  has_third_place_match?: boolean
 }
 
 export interface UpdateCompetitionPayload {
@@ -103,6 +107,8 @@ export interface UpdateCompetitionPayload {
   match_deadline_hours?: number
   image_url?: string | null
   is_featured?: boolean
+  /** When true, knockout tournaments generate a 3rd place match between semifinal losers before the final. */
+  has_third_place_match?: boolean
 }
 
 export interface ComputeResultsReport {

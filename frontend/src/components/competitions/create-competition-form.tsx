@@ -249,6 +249,9 @@ export function CreateCompetitionForm({
   )
   const [imageUrl, setImageUrl] = useState(competition?.image_url ?? "")
   const [isFeatured, setIsFeatured] = useState(Boolean(competition?.is_featured))
+  const [hasThirdPlaceMatch, setHasThirdPlaceMatch] = useState(
+    Boolean(competition?.has_third_place_match)
+  )
 
   const currentMatchOptions = MATCH_CONFIG_OPTIONS[tournamentType]
   const [matchLength, setMatchLength] = useState<MatchLength>(() => {
@@ -305,6 +308,7 @@ export function CreateCompetitionForm({
     setMatchDeadlineHours(String(competition.match_deadline_hours ?? 24))
     setImageUrl(competition.image_url ?? "")
     setIsFeatured(Boolean(competition.is_featured))
+    setHasThirdPlaceMatch(Boolean(competition.has_third_place_match))
     const ml = competition.match_length as MatchLength
     const valid = MATCH_CONFIG_OPTIONS[competition.tournament_type].some(
       (opt) => opt.value === ml
@@ -436,6 +440,8 @@ export function CreateCompetitionForm({
       match_deadline_hours: Number(matchDeadlineHours) || 24,
       image_url: imageUrl.trim() || null,
       is_featured: isFeatured,
+      has_third_place_match:
+        tournamentType === "knockout" ? hasThirdPlaceMatch : false,
       rules: rules.length > 0 ? rules : undefined,
       registration_open_at: toIsoOrUndefined(registrationOpenAt) as string,
       registration_close_at: toIsoOrUndefined(registrationCloseAt) as string,
@@ -987,6 +993,18 @@ export function CreateCompetitionForm({
               Feature on player dashboard (multiple featured events can run together)
             </Label>
           </div>
+          {tournamentType === "knockout" && (
+            <div className="flex items-start gap-3 rounded-xl bg-bg-panel-light px-3 py-3">
+              <Checkbox
+                id="modalThirdPlace"
+                checked={hasThirdPlaceMatch}
+                onCheckedChange={(checked) => setHasThirdPlaceMatch(checked === true)}
+              />
+              <Label htmlFor="modalThirdPlace" className="cursor-pointer text-sm font-medium">
+                Include 3rd place match (semifinal losers play for 3rd before the final)
+              </Label>
+            </div>
+          )}
           <button
             type="button"
             className="h-11 w-full rounded-xl bg-bg-panel-dark text-sm font-semibold text-white"
@@ -1051,6 +1069,7 @@ export function CreateCompetitionForm({
               ? ` · auto-compute · ${matchDeadlineHours}h rounds`
               : ""}
             {isFeatured ? " · featured" : ""}
+            {tournamentType === "knockout" && hasThirdPlaceMatch ? " · 3rd place match" : ""}
           </li>
           {rules.length ? (
             <li className="flex items-start gap-3">
