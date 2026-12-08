@@ -38,7 +38,6 @@ async function advanceCompetitionRound(competitionId, options = {}) {
 
   const currentRound = competition.current_round || 1;
   const maxRounds = competition.rounds || 1;
-  const hasThirdPlaceMatch = competition.has_third_place_match === true && competition.tournament_type === 'knockout';
 
   const { data: roundMatches } = await supabaseAdmin
     .from('matches')
@@ -86,11 +85,10 @@ async function advanceCompetitionRound(competitionId, options = {}) {
     .eq('competition_id', competitionId);
 
   const completedMatches = (allMatches || []).filter((m) => m.match_status === 'completed');
+  const fixtures = generateFixtures(competition, participants, allMatches || [], completedMatches, nextRound);
 
   if (competition.tournament_type === 'knockout') {
-    // When advancing from the semifinal round (round before final) in a 3rd place
-    // enabled tournament, do not eliminate semifinal losers — they play for 3rd place.
-    const excludeRound = hasThirdPlaceMatch && currentRound === maxRounds - 1 ? currentRound : null;
+    const excludeRound = fixtures.some((fixture) => fixture.is_third_place) ? currentRound : null;
     await eliminateKnockoutLosers(supabaseAdmin, competitionId, completedMatches, currentRound, excludeRound);
 
     const roundWinners = completedMatches
@@ -123,15 +121,6 @@ async function advanceCompetitionRound(competitionId, options = {}) {
       };
     }
   }
-
-  const fixtures = generateFixtures(
-    competition,
-    participants,
-    allMatches || [],
-    completedMatches,
-    nextRound,
-    { hasThirdPlaceMatch }
-  );
 
   const deadlineDate = matchDeadlineIso(competition);
   const matchRows = fixturesToMatchRows(competitionId, fixtures, nextRound, deadlineDate, {

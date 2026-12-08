@@ -354,9 +354,13 @@ exports.startCompetition = async (req, res) => {
     .eq('competition_id', id)
     .eq('participant_status', 'registered');
 
+  const startUpdate = { competition_status: 'active', current_round: 1 };
+  if (competition.tournament_type === 'knockout' && competition.has_third_place_match === true) {
+    startUpdate.rounds = Math.ceil(Math.log2(eligible.length));
+  }
   const { error: updateError } = await supabaseAdmin
     .from('competitions')
-    .update({ competition_status: 'active', current_round: 1 })
+    .update(startUpdate)
     .eq('id', id);
 
   if (updateError) {

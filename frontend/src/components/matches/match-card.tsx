@@ -7,8 +7,7 @@ import { MatchOddsBanter } from '@/src/components/matches/match-odds-banter'
 interface MatchCardProps {
   match: Match
   actions?: React.ReactNode
-  /** Total number of rounds in the competition (used to label FINAL round). */
-  totalRounds?: number
+  knockoutFinalRound?: number
 }
 
 // ── Status badge config ───────────────────────────────────────────
@@ -85,7 +84,7 @@ function getWinnerLabel(match: Match): string | null {
 
 // ── Component ─────────────────────────────────────────────────────
 
-export function MatchCard({ match, actions, totalRounds }: MatchCardProps) {
+export function MatchCard({ match, actions, knockoutFinalRound }: MatchCardProps) {
   const isBye = match.is_bye
   const statusCfg = STATUS_CONFIG[match.match_status] ?? STATUS_CONFIG.pending
   const winner = getWinnerLabel(match)
@@ -93,11 +92,9 @@ export function MatchCard({ match, actions, totalRounds }: MatchCardProps) {
 
   // ── Round label: FINAL / 3RD PLACE / Round N ─────────────────────
   const roundLabel =
-    match.is_third_place === true
-      ? '3RD PLACE'
-      : totalRounds && Number(match.round_number) >= Number(totalRounds)
-        ? 'FINAL'
-        : `Round ${match.round_number}`
+    Number(match.round_number) === knockoutFinalRound
+      ? (match.is_third_place === true ? '3RD PLACE' : 'FINAL')
+      : `Round ${match.round_number}`
 
   // ── BYE card ──────────────────────────────────────────────────
   if (isBye) {

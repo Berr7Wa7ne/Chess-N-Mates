@@ -6,7 +6,7 @@
 const { generateFixtures, recommendTournamentFormat } = require('../services/fixtureGenerator');
 const { computeStandings } = require('../services/standingsService');
 const { generateSwissPairings } = require('../services/tournament/swiss');
-const { nextPowerOfTwo, seedBracketSlots } = require('../services/tournament/knockout');
+const { nextPowerOfTwo, seedBracketSlots, matchWinnerId, matchLoserId } = require('../services/tournament/knockout');
 const { generateRoundRobinFixtures } = require('../services/tournament/roundRobin');
 
 function assert(cond, msg) {
@@ -79,6 +79,46 @@ function makePlayers(n) {
   const games = fixtures.filter((f) => !f.is_bye);
   assert(byes.length === 3, `KO R1: 3 byes for 5 players, got ${byes.length}`);
   assert(games.length === 1, `KO R1: 1 real game for 5 players, got ${games.length}`);
+}
+
+// Knockout: third place is played alongside the final only
+{
+  const players = makePlayers(32);
+  const competition = { tournament_type: 'knockout', rounds: 5, has_third_place_match: true };
+  const completed = [];
+  const playerIds = (fixtures) => fixtures.flatMap((fixture) => [fixture.player_a_id, fixture.player_b_id]);
+  const samePlayers = (actual, expected) =>
+    [...actual].sort().join(',') === [...expected].sort().join(',');
+
+  for (const [index, expectedCount] of [16, 8, 4, 2].entries()) {
+    const round = index + 1;
+    const fixtures = generateFixtures(competition, players, completed, completed, round);
+    assert(fixtures.length === expectedCount, 'Wrong knockout fixture count in round ' + round);
+    assert(fixtures.every((fixture) => !fixture.is_third_place), 'Third place must wait for the final');
+    if (round > 1) {
+      const previousWinners = completed.filter((match) => match.round_number === round - 1).map(matchWinnerId);
+      assert(samePlayers(playerIds(fixtures), previousWinners), 'Only previous winners advance in round ' + round);
+    }
+    completed.push(...fixtures.map((fixture) => ({ ...fixture, match_status: 'completed', result_winner: 'b' })));
+  }
+
+  const semifinals = completed.filter((match) => match.round_number === 4);
+  const medalRound = generateFixtures(competition, players, completed, completed, 5);
+  assert(medalRound.length === 2, 'Expected final and third-place fixtures');
+  const bronze = medalRound.filter((fixture) => fixture.is_third_place);
+  const final = medalRound.filter((fixture) => !fixture.is_third_place);
+  assert(samePlayers(playerIds(bronze), semifinals.map(matchLoserId)), 'Semifinal losers play for third');
+  assert(samePlayers(playerIds(final), semifinals.map(matchWinnerId)), 'Semifinal winners play the final');
+
+  const noBronze = generateFixtures({ ...competition, has_third_place_match: false }, players, completed, completed, 5);
+  assert(noBronze.length === 1 && !noBronze[0].is_third_place, 'Third place is optional');
+
+  const unevenSemifinals = [
+    { ...semifinals[0], is_bye: true },
+    semifinals[1],
+  ];
+  const shortFinal = generateFixtures(competition, players, unevenSemifinals, unevenSemifinals, 5);
+  assert(shortFinal.length === 1 && !shortFinal[0].is_third_place, 'A semifinal bye has no third-place contender');
 }
 
 // ── Round Robin / Double RR ──
