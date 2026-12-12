@@ -1,4 +1,6 @@
 'use client';
+import { getMatchRoundLabel } from '@/src/lib/fixture-stages';
+import type { Competition } from '@/src/types/competition';
 import type { Match } from '@/src/types/match';
 
 export interface FixtureExportSection {
@@ -7,7 +9,7 @@ export interface FixtureExportSection {
 }
 
 interface FixtureExportImageProps {
-  competitionName: string;
+  competition: Pick<Competition, 'tournament_type' | 'has_third_place_match' | 'rounds'>;
   sections: FixtureExportSection[];
   dateRange: { start: string; end: string };
 }
@@ -68,8 +70,9 @@ function Row(props: {
   right?: string | null;
   isBye?: boolean;
   outcome: MatchOutcome;
+  placementLabel?: string;
 }) {
-  const { index, left, right, isBye, outcome } = props;
+  const { index, left, right, isBye, outcome, placementLabel } = props;
   const leftWon = outcome === 'a_win';
   const rightWon = outcome === 'b_win';
   const isDraw = outcome === 'draw';
@@ -129,7 +132,12 @@ function Row(props: {
       </div>
 
       {/* VS hexagon: white fill, gold outline, black text — shows ½ for a confirmed draw */}
-      <div style={{ flex: '0 0 auto' }}>
+      <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+        {placementLabel && (
+          <span style={{ fontSize: 16, fontWeight: 800, color: BLACK, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+            {placementLabel}
+          </span>
+        )}
         <svg viewBox="0 0 100 100" style={{ width: 52, height: 52 }} aria-hidden="true">
           <polygon
             points="50,5 95,27.5 95,72.5 50,95 5,72.5 5,27.5"
@@ -160,7 +168,10 @@ function Row(props: {
 }
 
 export function FixtureExportImage(props: FixtureExportImageProps) {
-  const { sections, dateRange } = props;
+  const { competition, sections, dateRange } = props;
+  const knockoutFinalRound = competition.tournament_type === 'knockout' && competition.has_third_place_match
+    ? Number(competition.rounds)
+    : undefined;
   const hasRange = dateRange.start && dateRange.end;
   const rangeText = hasRange ? `${dateRange.start} & ${dateRange.end}` : 'TO BE ANNOUNCED';
 
@@ -341,6 +352,11 @@ export function FixtureExportImage(props: FixtureExportImageProps) {
                   right={match.is_bye ? 'BYE' : match.player_b?.display_name || match.player_b_id}
                   isBye={!!match.is_bye}
                   outcome={match.is_bye ? null : resolveOutcome(match)}
+                  placementLabel={
+                    !match.is_bye && match.round_number === knockoutFinalRound
+                      ? getMatchRoundLabel(match, knockoutFinalRound)
+                      : undefined
+                  }
                 />
               ))}
             </div>

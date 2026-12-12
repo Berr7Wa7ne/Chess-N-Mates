@@ -3,6 +3,7 @@
 import { Clock, ExternalLink } from 'lucide-react'
 import type { Match, MatchStatus } from '@/src/types/match'
 import { MatchOddsBanter } from '@/src/components/matches/match-odds-banter'
+import { getMatchRoundLabel } from '@/src/lib/fixture-stages'
 
 interface MatchCardProps {
   match: Match
@@ -91,10 +92,7 @@ export function MatchCard({ match, actions, knockoutFinalRound }: MatchCardProps
   const deadline = formatDeadline(match.deadline)
 
   // ── Round label: FINAL / 3RD PLACE / Round N ─────────────────────
-  const roundLabel =
-    Number(match.round_number) === knockoutFinalRound
-      ? (match.is_third_place === true ? '3RD PLACE' : 'FINAL')
-      : `Round ${match.round_number}`
+  const roundLabel = getMatchRoundLabel(match, knockoutFinalRound)
 
   // ── BYE card ──────────────────────────────────────────────────
   if (isBye) {

@@ -80,7 +80,7 @@ export async function downloadFixturesImage(params: DownloadFixturesParams): Pro
     flushSync(() => {
       root.render(
         <FixtureExportImage
-          competitionName={competition.name}
+          competition={competition}
           sections={sections}
           dateRange={dateRange}
         />
@@ -136,7 +136,7 @@ export async function downloadFixturesPdf(params: Omit<DownloadFixturesParams, '
       flushSync(() => {
         root.render(
           <FixtureExportImage
-            competitionName={competition.name}
+            competition={competition}
             sections={[section]}
             dateRange={dateRange}
           />

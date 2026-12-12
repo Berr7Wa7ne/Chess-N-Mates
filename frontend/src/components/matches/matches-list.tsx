@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Progress } from '@/components/ui/progress'
 import { MatchCard } from '@/src/components/matches/match-card'
 import { RoundNavigation, type MatchFilter } from '@/src/components/matches/round-navigation'
-import { downloadFixturesPdf } from '@/src/lib/fixture-export'
+import { downloadFixturesImage, downloadFixturesPdf } from '@/src/lib/fixture-export'
 import { ApiError } from '@/src/types/api'
 import type { Competition } from '@/src/types/competition'
 import type { Match, MatchStatus } from '@/src/types/match'
@@ -49,25 +49,31 @@ export function MatchesList({
 }: MatchesListProps) {
   const [activeFilter, setActiveFilter] = useState<MatchFilter>('all')
 
-  // Download the full fixture list as a PDF — one round per page (same as admin).
-  async function handleDownloadFixtures() {
-    if (matches.length === 0) {
-      toast.error('No fixtures to download')
-      return
-    }
-    try {
-      await downloadFixturesPdf({ competition, matches })
-      toast.success('Fixtures downloaded')
-    } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : 'Failed to download fixtures')
-    }
-  }
+  const isKnockout = competition.tournament_type === 'knockout'
 
   // Unique sorted round numbers from data
   const roundNumbers = [...new Set(matches.map((m) => m.round_number))].sort((a, b) => a - b)
 
   // Matches for the selected round
   const roundMatches = matches.filter((m) => m.round_number === currentRound)
+
+  async function handleDownloadFixtures() {
+    const matchesToDownload = isKnockout ? roundMatches : matches
+    if (matchesToDownload.length === 0) {
+      toast.error('No fixtures to download')
+      return
+    }
+    try {
+      if (isKnockout) {
+        await downloadFixturesImage({ competition, matches: matchesToDownload, round: currentRound })
+      } else {
+        await downloadFixturesPdf({ competition, matches: matchesToDownload })
+      }
+      toast.success('Fixtures downloaded')
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : 'Failed to download fixtures')
+    }
+  }
 
   // Apply status filter on top of round filter
   const visibleMatches =
@@ -147,7 +153,7 @@ export function MatchesList({
                 key={match.id}
                 match={match}
                 actions={renderMatchActions?.(match)}
-                knockoutFinalRound={competition.tournament_type === 'knockout' ? Number(totalRounds) : undefined}
+                knockoutFinalRound={isKnockout ? Number(totalRounds) : undefined}
               />
             ))}
           </div>
@@ -200,11 +206,12 @@ export function MatchesList({
           <Button
             variant="outline"
             onClick={handleDownloadFixtures}
+            disabled={isKnockout && roundMatches.length === 0}
             size="sm"
             className="gap-2 rounded-xl"
           >
             <Download className="size-4" />
-            Download All Fixtures
+            {isKnockout ? `Round ${currentRound} Fixtures` : 'Download All Fixtures'}
           </Button>
         </div>
       </CardContent>
