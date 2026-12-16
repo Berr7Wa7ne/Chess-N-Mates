@@ -3,10 +3,12 @@
 import { Clock, ExternalLink } from 'lucide-react'
 import type { Match, MatchStatus } from '@/src/types/match'
 import { MatchOddsBanter } from '@/src/components/matches/match-odds-banter'
+import { getMatchRoundLabel } from '@/src/lib/fixture-stages'
 
 interface MatchCardProps {
   match: Match
   actions?: React.ReactNode
+  knockoutFinalRound?: number
 }
 
 // ── Status badge config ───────────────────────────────────────────
@@ -83,11 +85,14 @@ function getWinnerLabel(match: Match): string | null {
 
 // ── Component ─────────────────────────────────────────────────────
 
-export function MatchCard({ match, actions }: MatchCardProps) {
+export function MatchCard({ match, actions, knockoutFinalRound }: MatchCardProps) {
   const isBye = match.is_bye
   const statusCfg = STATUS_CONFIG[match.match_status] ?? STATUS_CONFIG.pending
   const winner = getWinnerLabel(match)
   const deadline = formatDeadline(match.deadline)
+
+  // ── Round label: FINAL / 3RD PLACE / Round N ─────────────────────
+  const roundLabel = getMatchRoundLabel(match, knockoutFinalRound)
 
   // ── BYE card ──────────────────────────────────────────────────
   if (isBye) {
@@ -138,7 +143,7 @@ export function MatchCard({ match, actions }: MatchCardProps) {
       {/* Header: Round label + Status badge */}
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Round {match.round_number}
+          {roundLabel}
         </span>
         <span
           className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusCfg.className}`}

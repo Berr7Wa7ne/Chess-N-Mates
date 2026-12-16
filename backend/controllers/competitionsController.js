@@ -90,6 +90,7 @@ const ALLOWED_UPDATE_FIELDS = [
   'match_deadline_hours',
   'image_url',
   'is_featured',
+  'has_third_place_match',
 ];
 
 exports.createCompetition = async (req, res) => {
@@ -119,6 +120,7 @@ exports.createCompetition = async (req, res) => {
     match_deadline_hours,
     image_url,
     is_featured,
+    has_third_place_match,
   } = req.body;
 
 function isValidUUID(str) {
@@ -191,6 +193,7 @@ if (!created_by || !isValidUUID(created_by)) {
       ),
       image_url: image_url?.trim() || null,
       is_featured: Boolean(is_featured),
+      has_third_place_match: Boolean(has_third_place_match),
       competition_status: 'draft',
       current_round: 0,
     }])
@@ -351,9 +354,13 @@ exports.startCompetition = async (req, res) => {
     .eq('competition_id', id)
     .eq('participant_status', 'registered');
 
+  const startUpdate = { competition_status: 'active', current_round: 1 };
+  if (competition.tournament_type === 'knockout' && competition.has_third_place_match === true) {
+    startUpdate.rounds = Math.ceil(Math.log2(eligible.length));
+  }
   const { error: updateError } = await supabaseAdmin
     .from('competitions')
-    .update({ competition_status: 'active', current_round: 1 })
+    .update(startUpdate)
     .eq('id', id);
 
   if (updateError) {

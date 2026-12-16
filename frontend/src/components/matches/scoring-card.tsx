@@ -21,10 +21,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { getMatchRoundLabel } from '@/src/lib/fixture-stages'
 
 interface ScoringCardProps {
   match: Match
   competitionId: string
+  knockoutFinalRound?: number
   disabled?: boolean
 }
 
@@ -161,7 +163,8 @@ const STATUS_STYLES: Record<string, string> = {
 
 // ── ScoringCard Component ─────────────────────────────────────────
 
-export function ScoringCard({ match, competitionId, disabled }: ScoringCardProps) {
+export function ScoringCard({ match, competitionId, knockoutFinalRound, disabled }: ScoringCardProps) {
+  const roundLabel = getMatchRoundLabel(match, knockoutFinalRound)
   const adminScoreMutation = useAdminScore(competitionId)
   const confirmResultMutation = useConfirmResult()
   const forceMutation = useForceResult(competitionId)
@@ -417,7 +420,7 @@ export function ScoringCard({ match, competitionId, disabled }: ScoringCardProps
       <div className="flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-5 shadow-sm transition-all duration-200">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Round {match.round_number}
+            {roundLabel}
           </span>
           <Badge variant="outline" className="text-[11px] text-emerald-600 border-emerald-200 bg-emerald-100">
             BYE
@@ -443,7 +446,7 @@ export function ScoringCard({ match, competitionId, disabled }: ScoringCardProps
       <div className="flex flex-col gap-3 rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Round {match.round_number}
+            {roundLabel}
           </span>
           <Badge className={cn(
             'text-[11px] border',
@@ -524,7 +527,7 @@ export function ScoringCard({ match, competitionId, disabled }: ScoringCardProps
         <div className={cn('flex flex-col gap-3 rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200', isCompleted ? 'opacity-70' : 'opacity-100')}>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Round {match.round_number}
+              {roundLabel}
             </span>
             <div className="flex items-center gap-2">
               <ResultSourceBadge match={match} />
@@ -636,7 +639,7 @@ export function ScoringCard({ match, competitionId, disabled }: ScoringCardProps
 
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Round {match.round_number}
+            {roundLabel}
           </span>
           <div className="flex items-center gap-2">
             <ResultSourceBadge match={match} />

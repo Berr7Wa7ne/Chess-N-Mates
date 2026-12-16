@@ -144,17 +144,49 @@ function generateKnockoutLaterRound(completedMatches, roundNumber) {
   return pairs;
 }
 
-function generateKnockoutPairings(participants, roundNumber, completedMatches) {
+/**
+ * Generate the final round fixtures for a knockout with 3rd place match.
+ * Returns two matches: the 3rd place match (semifinal losers) and the final (semifinal winners).
+ * @param {Array} completedMatches - all completed matches
+ * @param {number} roundNumber - the round number for the final round
+ */
+function generateKnockoutFinalRound(completedMatches, roundNumber) {
+  const semifinals = (completedMatches || []).filter((m) => m.round_number === roundNumber - 1);
+  const final = generateKnockoutLaterRound(semifinals, roundNumber);
+  if (semifinals.length !== 2) return final;
+
+  const losers = semifinals.map(matchLoserId);
+  if (losers.some((loser) => !loser)) return final;
+
+  return [
+    ...final,
+    {
+      player_a_id: losers[0],
+      player_b_id: losers[1],
+      is_bye: false,
+      is_third_place: true,
+      bracket_slot: 1,
+    },
+  ];
+}
+
+function generateKnockoutPairings(participants, roundNumber, completedMatches, options = {}) {
   if (roundNumber === 1) {
     return generateKnockoutRound1(participants);
   }
+
+  // If this is the final round and 3rd place match is enabled, generate both matches
+  if (options.hasThirdPlaceMatch && roundNumber === options.finalRound) {
+    return generateKnockoutFinalRound(completedMatches, roundNumber);
+  }
+
   return generateKnockoutLaterRound(completedMatches, roundNumber);
 }
 
 /** Losers of a completed knockout round (for auto-eliminate). */
-function getKnockoutLosers(completedMatches, roundNumber) {
+function getKnockoutLosers(completedMatches, roundNumber, excludeRound) {
   return (completedMatches || [])
-    .filter((m) => m.round_number === roundNumber && !m.is_bye)
+    .filter((m) => m.round_number === roundNumber && !m.is_bye && m.round_number !== excludeRound)
     .map(matchLoserId)
     .filter(Boolean);
 }
@@ -162,6 +194,8 @@ function getKnockoutLosers(completedMatches, roundNumber) {
 module.exports = {
   generateKnockoutPairings,
   generateKnockoutRound1,
+  generateKnockoutFinalRound,
+  generateThirdPlaceMatch: generateKnockoutFinalRound,
   nextPowerOfTwo,
   seedBracketSlots,
   matchWinnerId,

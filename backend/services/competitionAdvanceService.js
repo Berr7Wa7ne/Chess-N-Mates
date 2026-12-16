@@ -37,6 +37,7 @@ async function advanceCompetitionRound(competitionId, options = {}) {
   }
 
   const currentRound = competition.current_round || 1;
+  const maxRounds = competition.rounds || 1;
 
   const { data: roundMatches } = await supabaseAdmin
     .from('matches')
@@ -54,10 +55,8 @@ async function advanceCompetitionRound(competitionId, options = {}) {
     };
   }
 
-  const nextRound = currentRound + 1;
-  const maxRounds = competition.rounds || 1;
-
-  if (nextRound > maxRounds && competition.tournament_type !== 'knockout') {
+  // If we've just completed the final round, the tournament is done
+  if (currentRound >= maxRounds) {
     await supabaseAdmin
       .from('competitions')
       .update({ competition_status: 'completed', end_date: timestamp() })
@@ -77,6 +76,8 @@ async function advanceCompetitionRound(competitionId, options = {}) {
     };
   }
 
+  const nextRound = currentRound + 1;
+
   const participants = await fetchParticipantsWithUsers(competitionId);
   const { data: allMatches } = await supabaseAdmin
     .from('matches')
@@ -84,9 +85,11 @@ async function advanceCompetitionRound(competitionId, options = {}) {
     .eq('competition_id', competitionId);
 
   const completedMatches = (allMatches || []).filter((m) => m.match_status === 'completed');
+  const fixtures = generateFixtures(competition, participants, allMatches || [], completedMatches, nextRound);
 
   if (competition.tournament_type === 'knockout') {
-    await eliminateKnockoutLosers(supabaseAdmin, competitionId, completedMatches, currentRound);
+    const excludeRound = fixtures.some((fixture) => fixture.is_third_place) ? currentRound : null;
+    await eliminateKnockoutLosers(supabaseAdmin, competitionId, completedMatches, currentRound, excludeRound);
 
     const roundWinners = completedMatches
       .filter((m) => m.round_number === currentRound)
@@ -118,14 +121,6 @@ async function advanceCompetitionRound(competitionId, options = {}) {
       };
     }
   }
-
-  const fixtures = generateFixtures(
-    competition,
-    participants,
-    allMatches || [],
-    completedMatches,
-    nextRound
-  );
 
   const deadlineDate = matchDeadlineIso(competition);
   const matchRows = fixturesToMatchRows(competitionId, fixtures, nextRound, deadlineDate, {

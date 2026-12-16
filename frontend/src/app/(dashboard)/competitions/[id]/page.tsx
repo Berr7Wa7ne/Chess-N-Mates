@@ -39,7 +39,7 @@ import {
 import { useCompetitionMatches } from '@/src/hooks/useMatches'
 import { ApiError } from '@/src/types/api'
 import type { Match } from '@/src/types/match'
-import { downloadFixturesImage } from '@/src/lib/fixture-export'
+import { downloadFixturesImage, downloadFixturesPdf } from '@/src/lib/fixture-export'
 import { downloadStandingsImage } from '@/src/lib/standings-export'
 
 // ─── Helpers ──────────────────────────────────────────────────────
@@ -184,7 +184,11 @@ export default function AdminCompetitionDetailPage() {
       return
     }
     try {
-      await downloadFixturesImage({ competition, matches, allRounds: true })
+      if (competition.tournament_type === 'knockout') {
+        await downloadFixturesPdf({ competition, matches })
+      } else {
+        await downloadFixturesImage({ competition, matches, allRounds: true })
+      }
       toast.success('Fixtures downloaded')
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : 'Failed to download fixtures')
@@ -418,7 +422,7 @@ export default function AdminCompetitionDetailPage() {
                   disabled={matches.length === 0}
                 >
                   <Download className="size-4" />
-                  Download Fixtures
+                  {competition.tournament_type === 'knockout' ? 'Download All Fixtures (PDF)' : 'Download Fixtures'}
                 </Button>
                 <Button
                   variant="outline"

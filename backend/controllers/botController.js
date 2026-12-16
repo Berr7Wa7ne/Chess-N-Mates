@@ -999,9 +999,13 @@ exports.compBegin = async (req, res) => {
       .eq('participant_status', 'registered');
 
     // Update competition status
+    const startUpdate = { competition_status: 'active', current_round: 1 };
+    if (competition.tournament_type === 'knockout' && competition.has_third_place_match === true) {
+      startUpdate.rounds = Math.ceil(Math.log2(eligible.length));
+    }
     const { error: updateError } = await supabaseAdmin
       .from('competitions')
-      .update({ competition_status: 'active', current_round: 1 })
+      .update(startUpdate)
       .eq('id', competition.id);
 
     if (updateError) {
@@ -1063,6 +1067,7 @@ exports.compAdvance = async (req, res) => {
     }
 
     const currentRound = competition.current_round || 1;
+    const maxRounds = competition.rounds || 1;
 
     // Check for unresolved matches
     const { data: roundMatches } = await supabaseAdmin
@@ -1080,11 +1085,8 @@ exports.compAdvance = async (req, res) => {
       });
     }
 
-    const nextRound = currentRound + 1;
-    const maxRounds = competition.rounds || 1;
-
-    // Check if competition is complete
-    if (nextRound > maxRounds && competition.tournament_type !== 'knockout') {
+    // If we've just completed the final round, the tournament is done
+    if (currentRound >= maxRounds) {
       await supabaseAdmin
         .from('competitions')
         .update({ competition_status: 'completed', end_date: timestamp() })
@@ -1102,6 +1104,8 @@ exports.compAdvance = async (req, res) => {
       });
     }
 
+    const nextRound = currentRound + 1;
+
     // Generate next round fixtures
     const participants = await fetchParticipantsWithUsers(competition.id);
     const { data: allMatches } = await supabaseAdmin
@@ -1110,14 +1114,17 @@ exports.compAdvance = async (req, res) => {
       .eq('competition_id', competition.id);
 
     const completedMatches = (allMatches || []).filter((m) => m.match_status === 'completed');
+    const fixtures = generateFixtures(competition, participants, allMatches || [], completedMatches, nextRound);
 
     // Handle knockout
     if (competition.tournament_type === 'knockout') {
+      const excludeRound = fixtures.some((fixture) => fixture.is_third_place) ? currentRound : null;
       await eliminateKnockoutLosers(
         supabaseAdmin,
         competition.id,
         completedMatches,
-        currentRound
+        currentRound,
+        excludeRound
       );
 
       const roundWinners = completedMatches
@@ -1147,8 +1154,6 @@ exports.compAdvance = async (req, res) => {
         });
       }
     }
-
-    const fixtures = generateFixtures(competition, participants, allMatches || [], completedMatches, nextRound);
 
     const deadlineDate = matchDeadlineIso(competition);
     const matchRows = fixturesToMatchRows(competition.id, fixtures, nextRound, deadlineDate, {
@@ -2950,8 +2955,8 @@ exports.registerUser = async (req, res) => {
     }
 
     // WhatsApp LIDs (privacy IDs) are NOT phone numbers - storing them makes
-    // app login impossible. Accept only normalizable NG numbers or explicit
-    // +E.164 international numbers; refuse everything else.
+    // app login impossible. Accept normalizable NG numbers or explicit +E.164
+    // international numbers; refuse everything else.
     const normalizedNg = normalizeNgPhone(rawPhone);
     const plusE164 = /^\+\d{8,15}$/.test(String(rawPhone).trim());
     if (!normalizedNg && !plusE164) {
@@ -2959,7 +2964,7 @@ exports.registerUser = async (req, res) => {
         success: false,
         phone_unresolved: true,
         error: {
-          message: 'Could not verify a real phone number. Register with: Chess.com <username> <phone e.g. 08012345678>',
+          message: 'Could not verify a real phone number. Register with: Chess.com <username> <phone e.g. +375291234567>',
         },
       });
     }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import {
   ArrowLeft,
@@ -92,6 +92,8 @@ export default function AdminCompetitionMatchesPage() {
 
   // Round matches
   const roundMatches = matches.filter((m) => m.round_number === effectiveRound)
+  const isKnockout = competition?.tournament_type === 'knockout'
+  const downloadSelectedRound = isKnockout || competition?.tournament_type === 'swiss'
 
   // Progress: completed non-bye matches across ALL rounds
   const completedMatches = matches.filter(
@@ -188,12 +190,9 @@ export default function AdminCompetitionMatchesPage() {
     }
   }
 
-  const handleDownloadFixtures = useCallback(async () => {
+  async function handleDownloadFixtures() {
     if (!competition) return
-    const isSwiss = competition.tournament_type === 'swiss'
-    const matchesToDownload = isSwiss
-      ? matches.filter((m) => m.round_number === effectiveRound)
-      : matches
+    const matchesToDownload = downloadSelectedRound ? roundMatches : matches
 
     if (matchesToDownload.length === 0) {
       toast.error('No fixtures to download')
@@ -203,14 +202,14 @@ export default function AdminCompetitionMatchesPage() {
       await downloadFixturesImage({
         competition,
         matches: matchesToDownload,
-        round: isSwiss ? effectiveRound : undefined,
-        allRounds: !isSwiss,
+        round: downloadSelectedRound ? effectiveRound : undefined,
+        allRounds: !downloadSelectedRound,
       })
       toast.success('Fixtures downloaded')
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : 'Failed to download fixtures')
     }
-  }, [matches, competition, effectiveRound])
+  }
 
   if (!id) {
     return <p className="text-destructive">Invalid competition ID</p>
@@ -304,9 +303,7 @@ export default function AdminCompetitionMatchesPage() {
                     className="gap-2 text-muted-foreground hover:text-foreground"
                   >
                     <Download className="size-4" />
-                    {competition.tournament_type === 'swiss'
-                      ? `Round ${effectiveRound} Fixtures`
-                      : 'All Fixtures'}
+                    {downloadSelectedRound ? `Round ${effectiveRound} Fixtures` : 'All Fixtures'}
                   </Button>
                 )}
               </div>
@@ -410,6 +407,7 @@ export default function AdminCompetitionMatchesPage() {
                         key={match.id}
                         match={match}
                         competitionId={competition.id}
+                        knockoutFinalRound={isKnockout ? Number(competition.rounds) : undefined}
                         disabled={
                           competition.competition_status === 'completed' ||
                           isViewingFutureRound

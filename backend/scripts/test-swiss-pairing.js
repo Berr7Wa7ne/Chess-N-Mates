@@ -279,7 +279,7 @@ console.log('Swiss pairing checks\n');
   ok('Odd winner bracket floats one loser (winners play winners)');
 }
 
-// 9. Unpairable rematch forced when everyone already played (4 players complete RR then Swiss)
+// 9. Hard rematch ban: when everyone already met, never rematch — byes instead
 {
   const players = makePlayers(4);
   const history = [
@@ -292,12 +292,79 @@ console.log('Swiss pairing checks\n');
   ];
   const scored = withLiveScores(players, history);
   const pairs = generateSwissPairings(scored, history);
-  assertValidRound(pairs, 4, 'forced rematch');
-  const mustRematch = pairs.filter((p) => !p.is_bye).every((g) =>
-    hasPlayedBefore(history, g.player_a_id, g.player_b_id)
+  const games = pairs.filter((p) => !p.is_bye);
+  assert(
+    games.every((g) => !hasPlayedBefore(history, g.player_a_id, g.player_b_id)),
+    'Hard ban: no rematch games emitted'
   );
-  assert(mustRematch, 'When no fresh opponents left, rematches are allowed');
-  ok('Forced rematch path when no legal new opponents');
+  assert(games.length === 0, 'When no fresh opponents exist, emit byes not rematches');
+  assert(pairs.filter((p) => p.is_bye).length === 4, 'All four get byes when fully played out');
+  ok('Hard rematch ban: byes instead of rematches when no fresh opponents');
+}
+
+// 10. Pending fixtures also block rematch (not only completed)
+{
+  const players = makePlayers(4);
+  const history = [
+    {
+      player_a_id: 'p1',
+      player_b_id: 'p2',
+      is_bye: false,
+      match_status: 'pending',
+      result_winner: null,
+    },
+    {
+      player_a_id: 'p3',
+      player_b_id: 'p4',
+      is_bye: false,
+      match_status: 'pending',
+      result_winner: null,
+    },
+  ];
+  // Scores still 0 — R2-style re-pair from same field should not rematch pending R1 pairs
+  const pairs = generateSwissPairings(players, history);
+  const games = pairs.filter((p) => !p.is_bye);
+  for (const g of games) {
+    assert(
+      !hasPlayedBefore(history, g.player_a_id, g.player_b_id),
+      `pending also blocks rematch: ${g.player_a_id} vs ${g.player_b_id}`
+    );
+  }
+  ok('Pending fixtures block rematch the same as completed games');
+}
+
+// 11. The leading bracket must float PAST a repeat opponent when a fresh one exists
+//     (regression: f7197d63-style R5 bug - afangMonster vs EUK2026 in September 2026).
+//     Setup: p1 alone on 4.0; p2..p4 on 2.0 (p2 = highest Elo, already played p1);
+//     p5..p8 on 0.
+{
+  const players = makePlayers(8, { elos: [2500, 2000, 1900, 1800, 1500, 1400, 1300, 1200] });
+  const history = [
+    { player_a_id: 'p1', player_b_id: 'p2', is_bye: false, match_status: 'completed', result_winner: 'a' },
+    { player_a_id: 'p1', player_b_id: 'p3', is_bye: false, match_status: 'completed', result_winner: 'a' },
+    { player_a_id: 'p2', player_b_id: 'p2', is_bye: true, match_status: 'completed', result_winner: 'a' },
+    { player_a_id: 'p3', player_b_id: 'p5', is_bye: false, match_status: 'completed', result_winner: 'a' },
+    { player_a_id: 'p4', player_b_id: 'p6', is_bye: false, match_status: 'completed', result_winner: 'a' },
+  ];
+  // live scores: p1=4, p2/p3/p4=2, p5..p8=0
+  const pairs = generateSwissPairings(players, history);
+  assertValidRound(pairs, 8, 'leader floats past repeat');
+
+  const rematched = pairs.some(
+    (g) => !g.is_bye && hasPlayedBefore(history, g.player_a_id, g.player_b_id)
+  );
+  assert(!rematched, 'leader bracket must not rematch while fresh opponents exist');
+
+  const leaderGame = pairs.find(
+    (g) => !g.is_bye && (g.player_a_id === 'p1' || g.player_b_id === 'p1')
+  );
+  const opponent = leaderGame.player_a_id === 'p1' ? leaderGame.player_b_id : leaderGame.player_a_id;
+  assert(opponent !== 'p2', `leader repeated the only prior opponent (${opponent})`);
+  assert(
+    opponent === 'p3' || opponent === 'p4',
+    `leader should float into the 2.0 group against a fresh opponent, got ${opponent}`
+  );
+  ok('Leader floats past a repeat opponent when a fresh one exists');
 }
 
 console.log(`\nAll ${passed} Swiss pairing checks passed.`);

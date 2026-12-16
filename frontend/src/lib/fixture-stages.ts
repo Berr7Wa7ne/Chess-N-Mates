@@ -1,4 +1,5 @@
 import type { Competition } from '@/src/types/competition';
+import type { Match } from '@/src/types/match';
 
 export interface FixtureDateRange {
   start: string;
@@ -20,6 +21,16 @@ export function getRoundLabel(competition:Competition,round:number):string{
     return knockoutStageLabel(competition.rounds,round);
   }
   return `ROUND ${round}`;
+}
+
+export function getMatchRoundLabel(
+  match: Pick<Match, 'round_number' | 'is_third_place'>,
+  knockoutFinalRound?: number
+): string {
+  if (Number(match.round_number) === knockoutFinalRound) {
+    return match.is_third_place === true ? '3rd Place' : 'Final';
+  }
+  return `Round ${match.round_number}`;
 }
 
 export function formatFixtureDate(d?:string|null):string{

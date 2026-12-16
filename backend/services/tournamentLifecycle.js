@@ -29,6 +29,7 @@ function fixturesToMatchRows(competitionId, fixtures, roundFallback, deadlineDat
         player_b_id: f.player_b_id,
         match_status: f.is_bye ? 'completed' : 'pending',
         is_bye: Boolean(f.is_bye),
+        is_third_place: Boolean(f.is_third_place),
         result_winner: f.is_bye ? 'a' : null,
         leg: f.leg || 1,
         // Future RR rounds: no deadline until the round is opened
@@ -63,8 +64,8 @@ async function applyByeParticipantUpdates(supabaseAdmin, competitionId, byeFixtu
   }
 }
 
-async function eliminateKnockoutLosers(supabaseAdmin, competitionId, completedMatches, roundNumber) {
-  const losers = getKnockoutLosers(completedMatches, roundNumber);
+async function eliminateKnockoutLosers(supabaseAdmin, competitionId, completedMatches, roundNumber, excludeRound) {
+  const losers = getKnockoutLosers(completedMatches, roundNumber, excludeRound);
   if (losers.length === 0) return;
 
   const now = new Date().toISOString();

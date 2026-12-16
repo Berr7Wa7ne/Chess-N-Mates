@@ -244,12 +244,42 @@ function compareKnockout(a, b, completedMatches) {
   const bActive = b.participant_status === 'eliminated' ? 0 : 1;
   if (bActive !== aActive) return bActive - aActive;
 
+  // For players who reached the same final round, distinguish final vs 3rd place match results
+  const maxRound = completedMatches.length > 0
+    ? Math.max(...completedMatches.map(m => Number(m.round_number)))
+    : 0;
+  const aFinalResult = getFinalRoundResult(a.user_id, completedMatches, maxRound);
+  const bFinalResult = getFinalRoundResult(b.user_id, completedMatches, maxRound);
+  const resultOrder = { won_final: 4, lost_final: 3, won_third_place: 2, lost_third_place: 1, none: 0 };
+  if (resultOrder[bFinalResult] !== resultOrder[aFinalResult]) {
+    return resultOrder[bFinalResult] - resultOrder[aFinalResult];
+  }
+
   if (b.points !== a.points) return b.points - a.points;
   if (b.wins !== a.wins) return b.wins - a.wins;
   const h2h = headToHeadScore(a.user_id, b.user_id, completedMatches);
   if (h2h !== 0) return h2h;
   if ((b.chess_elo || 0) !== (a.chess_elo || 0)) return (b.chess_elo || 0) - (a.chess_elo || 0);
   return (a.display_name || '').localeCompare(b.display_name || '');
+}
+
+/**
+ * Determine a player's result in the final round of a knockout tournament.
+ * Returns: 'won_final', 'lost_final', 'won_third_place', 'lost_third_place', or 'none'
+ */
+function getFinalRoundResult(userId, completedMatches, maxRound) {
+  if (!maxRound) return 'none';
+  const match = (completedMatches || []).find(m =>
+    Number(m.round_number) === maxRound &&
+    (m.player_a_id === userId || m.player_b_id === userId) &&
+    !m.is_bye
+  );
+  if (!match) return 'none';
+  const isThirdPlace = match.is_third_place === true;
+  const won = (match.result_winner === 'a' && match.player_a_id === userId) ||
+              (match.result_winner === 'b' && match.player_b_id === userId);
+  if (won) return isThirdPlace ? 'won_third_place' : 'won_final';
+  return isThirdPlace ? 'lost_third_place' : 'lost_final';
 }
 
 function areEqualByComparator(a, b, completedMatches, compareFn) {
@@ -312,4 +342,5 @@ module.exports = {
   compareSwiss,
   compareRoundRobin,
   compareKnockout,
+  getFinalRoundResult,
 };
