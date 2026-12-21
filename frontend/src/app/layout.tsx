@@ -30,22 +30,14 @@ export const metadata: Metadata = {
   title: showIndicator ? `[${warning ? 'CHECK API' : 'DEV'}] Chess Tournament Platform` : 'Chess Tournament Platform',
   description: 'Chess tournament management platform',
   generator: 'v0.app',
+  manifest: '/favicons/site.webmanifest',
   icons: {
     icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
+      { url: '/favicons/favicon.ico', type: 'image/x-icon' },
+      { url: '/favicons/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
     ],
-    apple: '/apple-icon.png',
+    apple: { url: '/favicons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
   },
 }
 
